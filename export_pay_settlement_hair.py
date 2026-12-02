@@ -171,6 +171,7 @@ OUT_SPEC = [
     ("shipping_fee_discount",                   "sum",  SUM_SHIP_DISCOUNT),
     ("other_service_fees",                      "sum",  SUM_OTHER_SVC),
     ("other_adjustments",                       "adjbucket", None),
+    ("insurance_claim_adjustment",              "col", "Điều chỉnh yêu cầu bồi thường bảo hiểm"),
 ]
 
 # 65 cột chuẩn đã biết của sheet 'Chi tiết đơn hàng' — để phát hiện TikTok đổi/thêm cột.
@@ -205,7 +206,7 @@ EXPECTED_HEADERS = [
     "Hoàn tiền giảm giá voucher đồng chi trả của người bán", "Giảm giá của nền tảng",
     "Hoàn tiền giảm giá của nền tảng", "Giảm giá voucher đồng chi trả của nền tảng",
     "Hoàn tiền giảm giá voucher đồng chi trả của nền tảng", "Giảm phí vận chuyển của người bán",
-    "Trọng lượng kiện hàng ước tính", "Trọng lượng kiện hàng được tính phí",
+    "Trọng lượng kiện hàng ước tính", "Trọng lượng kiện hàng được tính phí", "Điều chỉnh yêu cầu bồi thường bảo hiểm",
 ]
 
 TZ = datetime.timezone(datetime.timedelta(hours=7))
