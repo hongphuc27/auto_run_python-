@@ -63,8 +63,8 @@ SUM_OTHER_SVC = ["Phí dịch vụ SFP", "Phí dịch vụ hoàn tiền thưởn
                  "Phí dịch vụ Flash Sale", "Phí chương trình TikTok PayLater",
                  "Phí nguồn lực chiến dịch", "Phí dịch vụ SFR", "Voucher GMV Max",
                  "Gói dịch vụ được quản lý (thuế bán hàng)", "Gói dịch vụ được quản lý (phí mỗi đơn hàng)",
-                 "Phí quảng cáo GMV Max", "Tiền cọc hoa hồng liên kết", "Hoàn hoa hồng liên kết"]
-
+                 "Phí quảng cáo GMV Max", "Tiền cọc hoa hồng liên kết", "Hoàn hoa hồng liên kết",
+                 "Chi phí marketing của Công cụ AI tự động đề xuất kinh doanh"]
 # Thứ tự + cách lấy từng cột xuất ra. kind: col=lấy thẳng, const, sum=cộng nhiều cột,
 # adj=khoản điều chỉnh đúng 1 loại, adjbucket=mọi loại điều chỉnh còn lại.
 OUT_SPEC = [
@@ -128,6 +128,7 @@ EXPECTED_HEADERS = [
     "Hoàn tiền giảm giá của nền tảng", "Giảm giá voucher đồng chi trả của nền tảng",
     "Hoàn tiền giảm giá voucher đồng chi trả của nền tảng", "Giảm phí vận chuyển của người bán",
     "Trọng lượng kiện hàng ước tính", "Trọng lượng kiện hàng được tính phí", "Điều chỉnh yêu cầu bồi thường bảo hiểm",
+    "Chi phí marketing của Công cụ AI tự động đề xuất kinh doanh",
 ]
 
 TZ = datetime.timezone(datetime.timedelta(hours=7))
