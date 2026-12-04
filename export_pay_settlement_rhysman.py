@@ -295,7 +295,7 @@ def load_to_bq(records, begin_date, end_date):
 
     # 1) xoá dữ liệu cũ CỦA ĐÚNG SHOP NÀY trong khoảng (chạy lại không trùng;
     #    có seller_id để không xoá nhầm dữ liệu shop khác dùng chung bảng).
-    q = (f"DELETE FROM `{tbl}` "
+    q = (f"DELETE FROM {tbl} "
          f"WHERE seller_id = @sid AND settlement_time BETWEEN @b AND @e")
     cfg = bigquery.QueryJobConfig(query_parameters=[
         bigquery.ScalarQueryParameter("sid", "STRING", SELLER_ID),
@@ -328,6 +328,7 @@ def main():
     ap.add_argument("--keep-raw", action="store_true", help="giữ luôn file đầy đủ 65 cột")
     ap.add_argument("--wait", type=int, default=180, help="số giây tối đa chờ server sinh file")
     a = ap.parse_args()
+    a.wait = max(a.wait, 1800)          # kỳ dài TikTok sinh file lâu -> chờ tối đa 30 phút
     global SELLER_ID
     if TIKTOK_COOKIE:
         cookie, cookie_src = TIKTOK_COOKIE.strip(), "ENV:TIKTOK_COOKIE"
@@ -371,6 +372,12 @@ def main():
     body = {"period": {"begin_date": str(begin), "end_date": str(end), "time_type": TIME_TYPE[a.by]},
             "file_type": 1, "statement_version": 0}
     d = req(f"{API}/export?" + urllib.parse.urlencode(common_params()), cookie, body=body)
+    for _ in range(40):                 # TikTok bắt nghỉ giữa 2 lần xin file -> đợi 15s rồi xin lại
+      if d.get("code") != 22008001:
+          break
+      print("[EXPORT] TikTok chưa cho tạo file mới, đợi 15s...", flush=True); time.sleep(15)
+      before = {f["file_id"] for f in list_files(cookie)}
+      d = req(f"{API}/export?" + urllib.parse.urlencode(common_params()), cookie, body=body)
     if d.get("code") != 0:
         sys.exit(f"[EXPORT] tạo job lỗi: {d.get('code')} {d.get('message')}")
     print("[EXPORT] đã tạo job, chờ server sinh file...", flush=True)
@@ -412,38 +419,6 @@ def main():
         print("[BQ] bỏ qua nạp BigQuery (--no-bq).", flush=True)
     else:                              # MẶC ĐỊNH: nạp BigQuery
         load_to_bq(records, begin_date, end_date)
-
-
-# if __name__ == "__main__":
-#     main()
-
-
-def run_by_week(step=7):
-    """Kỳ dài -> cắt từng đợt 7 ngày (mới nhất trước), mỗi đợt 1 file nhỏ để TikTok sinh kịp."""
-    p = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-    p.add_argument("--month"); p.add_argument("--xlsx")
-    p.add_argument("--from", dest="d_from"); p.add_argument("--to", dest="d_to")
-    p.add_argument("--last-days", type=int)
-    a, rest = p.parse_known_args()
-    if a.xlsx:                         # ghi ra 1 file xlsx thì giữ nguyên 1 lần như cũ
-        return main()
-    day = datetime.timedelta(days=1)
-    today = datetime.datetime.now(TZ).date()
-    if a.month:
-        y, m = map(int, a.month.split("-"))
-        b, e = datetime.date(y, m, 1), datetime.date(y + m // 12, m % 12 + 1, 1) - day
-    elif a.d_from and a.d_to:
-        b, e = datetime.date.fromisoformat(a.d_from), datetime.date.fromisoformat(a.d_to)
-    else:
-        b, e = today - day * ((a.last_days or 2) - 1), today
-    e = min(e, today)
-    if b > e:
-        sys.exit(f"[CONFIG] kỳ không hợp lệ: {b} -> {e}")
-    while e >= b:
-        s = max(b, e - day * (step - 1))
-        sys.argv = [sys.argv[0], "--from", s.isoformat(), "--to", e.isoformat()] + rest
-        main()
-        e = s - day
-
+      
 if __name__ == "__main__":
-    run_by_week()
+    main()
