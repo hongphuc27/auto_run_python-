@@ -92,7 +92,13 @@ SALE_SOURCE_TEN = {"1": "LIVE", "2": "Video", "3": "Thẻ sản phẩm"}
 
 RE_NGUOI_NHAN = re.compile(r"người nhận hoa hồng\s*:\s*(\S+)", re.IGNORECASE)
 RE_LONG = re.compile(r"hoa hồng\s*:\s*(\S+)", re.IGNORECASE)
-PAGE_SIZE = 500
+# Đo 07/12/2026 giờ cao điểm: mỗi request mất ~2s + ~13ms × số đơn trong trang, và TikTok
+# cắt ở ~9,2s, trả code 21008314. Trang 500 đơn ≈ 9s nên ban ngày hỏng liên tục; trang
+# 200 ≈ 5s. Cursor tính theo vị trí, đổi cỡ trang giữa chừng không hụt/trùng đơn (đã kiểm
+# 1.000 đơn), nên gặp 21008314 liên tiếp thì hạ cỡ trang cho phần còn lại của run.
+PAGE_SIZE = 200
+PAGE_SIZE_TOI_THIEU = 100
+MA_QUA_TAI = "21008314"
 MAX_PAGES = 600
 
 # --- thời gian ---------------------------------------------------------------
@@ -408,6 +414,7 @@ class TikTokBrowserClient:
         self.so_request_ok = 0
         self.bat_dau = time.monotonic()
         self.tong_cho_tiet_che = 0      # tổng số giây đã NẰM CHỜ vì bị tiết chế
+        self.page_size = None           # None = PAGE_SIZE; bị hạ khi TikTok quá tải
 
         self.browser = None
         self.context = None
@@ -548,7 +555,9 @@ class TikTokBrowserClient:
                      "DỪNG, KHÔNG đụng BigQuery.")
         self.restart_count += 1
         self.tong_restart += 1
-        log(f"  ! lỗi kỹ thuật {type(error).__name__} tại {mo_ta_trang}; "
+        # error có thể là chuỗi mô tả (hết lượt thử lại API) hoặc một exception thật.
+        ly_do = error if isinstance(error, str) else f"lỗi kỹ thuật {type(error).__name__}"
+        log(f"  ! {ly_do} tại {mo_ta_trang}; dựng lại Chromium — "
             f"restart {self.restart_count}/{self.browser_restarts}, "
             f"cộng dồn {self.tong_restart}/{self.max_restart_tong}; giữ cursor trong RAM")
         if self.browser_restart_wait:
@@ -670,6 +679,18 @@ class TikTokBrowserClient:
                 await self._cho(cho)
             except TrucTracTamThoi as error:
                 lan_thu += 1
+                count = body.get("count")
+                if (MA_QUA_TAI in str(error) and lan_thu >= 2
+                        and isinstance(count, int) and count > PAGE_SIZE_TOI_THIEU):
+                    # Trang quá nặng, thử lại y nguyên ít khi qua. Hạ cỡ trang (giữ cursor)
+                    # và dùng cỡ mới cho mọi trang sau trong run này.
+                    moi = max(PAGE_SIZE_TOI_THIEU, count // 2)
+                    body["count"] = self.page_size = moi
+                    log(f"    {mo_ta_trang}: {count} đơn/trang quá nặng ({error} liên tiếp) "
+                        f"— hạ xuống {moi} đơn/trang cho phần còn lại")
+                    lan_thu = 0
+                    await self._cho(API_RETRY_SLEEP[0])
+                    continue
                 if lan_thu > API_RETRY_TAI_CHO:
                     # Hết retry tại chỗ mới leo thang lên dựng lại browser — cho thêm một
                     # cơ hội trước khi bỏ cả run. Ngân sách restart vẫn chặn flap vô tận.
@@ -762,7 +783,8 @@ async def keo_mot_kenh(client, seller_id, sale_source, t0, t1, kiem_tra_total=Tr
         if cursor in cursor_da_dung:
             du_lieu_loi(f"{nhan}sale_source={sale_source}: cursor bị lặp")
         cursor_da_dung.add(cursor)
-        body = {"count": PAGE_SIZE, "offset": 0, "pagination_type": 1, "sort_info": "6",
+        body = {"count": client.page_size or PAGE_SIZE, "offset": 0, "pagination_type": 1,
+                "sort_info": "6",
                 "search_cursor": cursor, "search_condition": {"condition_list": cond}}
         js = await client.post(url, body,
                                f"{nhan}sale_source={sale_source}, trang {pages + 1}")
@@ -1044,7 +1066,8 @@ async def chay_crawl(cookie_state, seller_id, khoi_ngay, a):
         try:
             rows = await keo(client, seller_id, khoi_ngay, not a.skip_total_check)
             log(f"thống kê chặn: CAPTCHA {client.so_lan_captcha} lần, renderer treo "
-                f"{client.so_lan_treo} lần, restart browser {client.tong_restart} lần")
+                f"{client.so_lan_treo} lần, restart browser {client.tong_restart} lần, "
+                f"cỡ trang cuối {client.page_size or PAGE_SIZE} đơn")
             return rows
         finally:
             await client.close()
@@ -1196,9 +1219,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
