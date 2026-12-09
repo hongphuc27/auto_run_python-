@@ -112,9 +112,14 @@ on:
         description: "Backfill đến ngày YYYY-MM-DD"
         required: false
       page_size:
-        description: "Số đơn mỗi request. 100 là mức đã biết chắc chạy được; thử 500 để bỏ hẳn tiết chế."
+        description: "Số đơn mỗi request. 200 ≈ 5 giây/request; 500 ≈ 9 giây, ban ngày TikTok cắt (21008314). Script tự hạ cỡ khi quá tải."
         required: false
-        default: "500"
+        default: "200"
+      no_bq:
+        description: "Chỉ kéo và in log, KHÔNG ghi BigQuery (chạy thử)"
+        required: false
+        type: boolean
+        default: false
       skip_total_check:
         description: "Bỏ đối chiếu total_count của TikTok (chỉ khi biết chắc TikTok báo sai)"
         required: false
@@ -170,13 +175,15 @@ jobs:
           LAST_DAYS: ${{ github.event.inputs.last_days || '30' }}
           DATE_FROM: ${{ github.event.inputs.date_from }}
           DATE_TO: ${{ github.event.inputs.date_to }}
-          PAGE_SIZE: ${{ github.event.inputs.page_size || '500' }}
+          PAGE_SIZE: ${{ github.event.inputs.page_size || '200' }}
+          NO_BQ: ${{ github.event.inputs.no_bq }}
           SKIP_TOTAL: ${{ github.event.inputs.skip_total_check }}
           DEADLINE: ${{ github.event.inputs.deadline_phut || '60' }}
         run: |
           set -euo pipefail
           FLAGS="--deadline-phut $DEADLINE --page-size $PAGE_SIZE"
           if [ "${SKIP_TOTAL:-}" = "true" ]; then FLAGS="$FLAGS --skip-total-check"; fi
+          if [ "${NO_BQ:-}" = "true" ]; then FLAGS="$FLAGS --no-bq"; fi
           if [ -n "${DATE_FROM:-}" ] && [ -n "${DATE_TO:-}" ]; then
             python keo_creator_IH.py --from "$DATE_FROM" --to "$DATE_TO" $FLAGS
           else
