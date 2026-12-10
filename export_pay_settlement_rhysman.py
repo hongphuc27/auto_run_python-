@@ -65,7 +65,8 @@ SUM_OTHER_SVC = ["Phí dịch vụ SFP", "Phí dịch vụ hoàn tiền thưởn
                  "Gói dịch vụ được quản lý (thuế bán hàng)", "Gói dịch vụ được quản lý (phí mỗi đơn hàng)",
                  "Phí quảng cáo GMV Max", "Tiền cọc hoa hồng liên kết", "Hoàn hoa hồng liên kết",
                  "Chi phí marketing của Công cụ AI tự động đề xuất kinh doanh",
-                 "Hoa hồng Đối tác TikTok Shop"]
+                 "Hoa hồng Đối tác TikTok Shop",
+                 "Phí tối ưu hóa doanh số thuần (NSO)"]
 # Thứ tự + cách lấy từng cột xuất ra. kind: col=lấy thẳng, const, sum=cộng nhiều cột,
 # adj=khoản điều chỉnh đúng 1 loại, adjbucket=mọi loại điều chỉnh còn lại.
 OUT_SPEC = [
@@ -129,7 +130,7 @@ EXPECTED_HEADERS = [
     "Hoàn tiền giảm giá của nền tảng", "Giảm giá voucher đồng chi trả của nền tảng",
     "Hoàn tiền giảm giá voucher đồng chi trả của nền tảng", "Giảm phí vận chuyển của người bán",
     "Trọng lượng kiện hàng ước tính", "Trọng lượng kiện hàng được tính phí", "Điều chỉnh yêu cầu bồi thường bảo hiểm",
-    "Chi phí marketing của Công cụ AI tự động đề xuất kinh doanh", "Hoa hồng Đối tác TikTok Shop",
+    "Chi phí marketing của Công cụ AI tự động đề xuất kinh doanh", "Hoa hồng Đối tác TikTok Shop", "Phí tối ưu hóa doanh số thuần (NSO)",
 ]
 # Cột TikTok lúc có lúc không: file thiếu thì tính 0, không dừng
 OPTIONAL_HEADERS = set(SUM_TAX + SUM_SHIPPING + SUM_SHIP_DISCOUNT + SUM_OTHER_SVC + ["Điều chỉnh yêu cầu bồi thường bảo hiểm"])
