@@ -131,6 +131,8 @@ EXPECTED_HEADERS = [
     "Trọng lượng kiện hàng ước tính", "Trọng lượng kiện hàng được tính phí", "Điều chỉnh yêu cầu bồi thường bảo hiểm",
     "Chi phí marketing của Công cụ AI tự động đề xuất kinh doanh", "Hoa hồng Đối tác TikTok Shop",
 ]
+# Cột TikTok lúc có lúc không: file thiếu thì tính 0, không dừng
+OPTIONAL_HEADERS = set(SUM_TAX + SUM_SHIPPING + SUM_SHIP_DISCOUNT + SUM_OTHER_SVC + ["Điều chỉnh yêu cầu bồi thường bảo hiểm"])
 
 TZ = datetime.timezone(datetime.timedelta(hours=7))
 BASE = "https://seller-vn.tiktok.com"
@@ -206,6 +208,9 @@ def slim_records(src):
     it = ws.iter_rows(values_only=True)
     header = list(next(it))
     idx = {str(h).strip(): i for i, h in enumerate(header) if h is not None}
+    gone = [h for h in EXPECTED_HEADERS if h not in idx and h in OPTIONAL_HEADERS]
+    if gone: print(f"[SLIM] CẢNH BÁO file thiếu cột, tính 0: {gone}", flush=True)
+    for h in gone: idx[h] = len(header)
     need = ["Loại giao dịch", "Số tiền điều chỉnh"]
     for spec in OUT_SPEC:
         if spec[1] == "col":  need.append(spec[2])
@@ -242,6 +247,7 @@ def slim_records(src):
     for row in it:
         if row is None or row[i_id] in (None, ""):
             continue
+        row = (*row, None)
         ttype = row[i_type]; adj_amt = _num(row[i_adj])
         n_order += (ttype == "Đơn hàng"); n_adj += (ttype != "Đơn hàng")
         rec = {}
