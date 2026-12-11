@@ -98,7 +98,7 @@ on:
   schedule:
     # Mỗi 2 giờ, luôn 30 ngày. Lệch khỏi phút :00 vì GitHub xếp hàng rất nặng ở đầu giờ
     # tròn; chạy lệch phút thì được cấp runner sớm hơn.
-    - cron: "17 */2 * * *"
+    - cron: "37 * * * *"
   workflow_dispatch:
     inputs:
       last_days:
