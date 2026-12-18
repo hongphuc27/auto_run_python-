@@ -55,7 +55,8 @@ ADJ_SELLER_DEDUCT  = "Các khoản giảm trừ do người bán chịu"
 SUM_TAX = ["Thuế GTGT do TikTok Shop khấu trừ", "Thuế TNCN do TikTok Shop khấu trừ",
            "Thuế bán hàng của voucher GMV Max"]
 SUM_SHIPPING = ["Phí vận chuyển thực tế", "Phí vận chuyển trả hàng thực tế",
-                "Phí vận chuyển của khách hàng được hoàn lại", "Phí vận hành logistic"]
+                "Phí vận chuyển của khách hàng được hoàn lại", "Phí vận hành logistic",
+                "Phí vận chuyển chiều đi", "Phí vận chuyển hàng trả"]   # mới từ 17/12/2026
 SUM_SHIP_DISCOUNT = ["Chiết khấu phí vận chuyển của nền tảng", "Chi phí vận chuyển của khách hàng",
                      "Hoàn tiền chương trình đảm bảo", "Trợ cấp giao hàng không thành công", "Trợ giá vận chuyển"]
 SUM_OTHER_SVC = ["Phí dịch vụ SFP", "Phí dịch vụ hoàn tiền thưởng",
@@ -131,6 +132,7 @@ EXPECTED_HEADERS = [
     "Hoàn tiền giảm giá voucher đồng chi trả của nền tảng", "Giảm phí vận chuyển của người bán",
     "Trọng lượng kiện hàng ước tính", "Trọng lượng kiện hàng được tính phí", "Điều chỉnh yêu cầu bồi thường bảo hiểm",
     "Chi phí marketing của Công cụ AI tự động đề xuất kinh doanh", "Hoa hồng Đối tác TikTok Shop", "Phí tối ưu hóa doanh số thuần (NSO)",
+    "Phí vận chuyển chiều đi", "Phí vận chuyển hàng trả",   # mới từ 17/12/2026
 ]
 # Cột TikTok lúc có lúc không: file thiếu thì tính 0, không dừng
 OPTIONAL_HEADERS = set(SUM_TAX + SUM_SHIPPING + SUM_SHIP_DISCOUNT + SUM_OTHER_SVC + ["Điều chỉnh yêu cầu bồi thường bảo hiểm"])
