@@ -3,14 +3,16 @@
 # on:
 #   schedule:
 #     - cron: "*/59 * * * *"   # chạy mỗi 59 phút
+#      # - cron: "0 */2 * * *"
 #   workflow_dispatch:
 
 # jobs:
 #   run-etl:
 #     runs-on: ubuntu-latest
-
+#     env:
+#       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+#       TIKTOK_COOKIE_RHYSMAN: ${{ secrets.TIKTOK_COOKIE_RHYSMAN }}
 #     steps:
-
 #       # 1️⃣ Clone repository
 #       - name: Checkout repository
 #         uses: actions/checkout@v4
@@ -29,15 +31,12 @@
 
 #       # 4️⃣ Run Creator TikTok ETL
 #       - name: Run Creator TikTok ETL
-#         env:
-#           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
 #         run: python keo_creator_bigquery.py
 
 #       # 5️⃣ Run Doitac TikTok ETL
 #       - name: Run Doitac TikTok ETL
-#         env:
-#           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
 #         run: python keo_doitaclk_bigquery.py
+
 
 
 
@@ -45,9 +44,27 @@ name: Kéo dữ liệu Creator
 
 on:
   schedule:
-    - cron: "*/59 * * * *"   # chạy mỗi 59 phút
-     # - cron: "0 */2 * * *"
+    - cron: "17 * * * *"   # mỗi giờ một lần, vào phút 17
   workflow_dispatch:
+    inputs:
+      script:
+        description: "Chạy script nào"
+        type: choice
+        options: [doitac, creator, ca_hai]
+        default: doitac
+      backfill_from:
+        description: "Đối tác: kéo từ ngày (YYYY-MM-DD). Để trống = 31 ngày gần nhất"
+        type: string
+        default: ""
+      dry_run:
+        description: "Đối tác: chỉ chạy thử, không ghi BigQuery"
+        type: boolean
+        default: false
+
+# Không cho hai lần chạy chồng lên nhau (gây trùng dữ liệu)
+concurrency:
+  group: keo-du-lieu-creator
+  cancel-in-progress: false
 
 jobs:
   run-etl:
@@ -68,17 +85,26 @@ jobs:
 
       # 3️⃣ Install dependencies
       - name: Install dependencies
+        id: deps
         run: |
           python -m pip install --upgrade pip
           pip install pandas requests google-cloud-bigquery google-auth pyarrow
 
       # 4️⃣ Run Creator TikTok ETL
       - name: Run Creator TikTok ETL
+        if: ${{ inputs.script != 'doitac' }}
         run: python keo_creator_bigquery.py
 
-      # 5️⃣ Run Doitac TikTok ETL
+      # 5️⃣ Run Doitac TikTok ETL (vẫn chạy kể cả khi bước 4 lỗi)
       - name: Run Doitac TikTok ETL
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && inputs.script != 'creator' }}
+        env:
+          BACKFILL_FROM: ${{ inputs.backfill_from }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          TIKTOK_ORDER_URL: ${{ secrets.TIKTOK_ORDER_URL }}
+          TIKTOK_USER_AGENT: ${{ secrets.TIKTOK_USER_AGENT }}
         run: python keo_doitaclk_bigquery.py
+
 
 
 
